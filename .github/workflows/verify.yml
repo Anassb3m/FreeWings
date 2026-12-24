@@ -15,50 +15,48 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  backend:
+  verify:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
-    defaults:
-      run:
-        working-directory: backend
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: '24.24.0'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Frontend locked install
+        working-directory: frontend
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: TypeScript checks
+        working-directory: frontend
+        run: npm run typecheck
+      - name: ESLint
+        working-directory: frontend
+        run: npm run lint
+      - name: Frontend contract tests
+        working-directory: frontend
+        run: npm run test:contracts
+      - name: Build SPA assets for web-route tests
+        working-directory: frontend
+        run: npm run build
       - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2
         with:
           php-version: '8.4'
           extensions: pdo_sqlite, sqlite3, mbstring, xml, curl, zip, gd, intl, exif
           tools: composer:2.11.4
           coverage: none
-      - name: Install locked dependencies
+      - name: Backend locked install
+        working-directory: backend
         run: composer install --no-interaction --prefer-dist --no-scripts --no-plugins
       - name: Configure disposable test environment
+        working-directory: backend
         run: |
           test ! -e .env
           php -r 'echo "APP_ENV=testing\nAPP_URL=http://localhost:8000\nAPP_KEY=base64:".base64_encode(random_bytes(32))."\nDB_CONNECTION=sqlite\nDB_DATABASE=:memory:\nCACHE_DRIVER=array\nSESSION_DRIVER=array\nQUEUE_CONNECTION=sync\nMAIL_MAILER=array\n";' > .env
           php artisan package:discover
       - name: Backend regression tests
+        working-directory: backend
         run: php vendor/bin/phpunit --colors=never
-
-  frontend:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    defaults:
-      run:
-        working-directory: frontend
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
-        with:
-          node-version: '24.24.0'
-          cache: npm
-          cache-dependency-path: frontend/package-lock.json
-      - name: Install locked dependencies
-        run: npm ci --ignore-scripts --no-audit --no-fund
-      - run: npm run typecheck
-      - run: npm run lint
-      - run: npm run test:contracts
-      - run: npm run build
