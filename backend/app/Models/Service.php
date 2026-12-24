@@ -9,13 +9,13 @@ class Service extends Model
 {
     use HasFactory;
 
-    protected $fillable = ['name', 'category', 'image_url'];
+    protected $fillable = ['name', 'category', 'description', 'image_url'];
 
     public function professionals()
     {
         return $this->belongsToMany(Professional::class)
             ->using(ProfessionalService::class)
-            ->withPivot(['description', 'price', 'duration_minutes']);
+            ->withPivot(['name', 'description', 'base_price', 'duration_minutes', 'is_active']);
     }
 
     public function scopeByCategory($query, $category)

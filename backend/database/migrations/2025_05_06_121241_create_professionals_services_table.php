@@ -12,8 +12,8 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('professional_services', function (Blueprint $table) {
-            $table->foreignId('professional_id')->constrained('professionals')->cascadeOnDelete();
-            $table->foreignId('service_id')->constrained('services')->cascadeOnDelete();
+            $table->foreignUuid('professional_id')->constrained()->onDelete('cascade');
+            $table->foreignId('service_id')->constrained()->onDelete('cascade');
             $table->primary(['professional_id', 'service_id']);
             $table->string('name');
             $table->text('description')->nullable();
@@ -29,6 +29,6 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::dropIfExists('professionals_services');
+        Schema::dropIfExists('professional_services');
     }
 };

@@ -11,7 +11,7 @@ class UpdateDestinationRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return false;
+        return true;
     }
 
     /**
@@ -22,7 +22,16 @@ class UpdateDestinationRequest extends FormRequest
     public function rules(): array
     {
         return [
-            //
+            'name' => 'sometimes|string|max:255',
+            'description' => 'sometimes|string',
+            'region' => 'sometimes|string|max:255',
+            'latitude' => 'sometimes|numeric|between:-90,90',
+            'longitude' => 'sometimes|numeric|between:-180,180',
+            'category' => 'nullable|string|max:255',
+            'climate' => 'nullable|string|max:255',
+            'visa_requirements' => 'nullable|string',
+            'highlights' => 'nullable|string',
+            'image_url' => 'nullable|url',
         ];
     }
 }

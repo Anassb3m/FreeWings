@@ -11,7 +11,7 @@ class StoreBlogRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return false;
+        return auth()->check();
     }
 
     /**
@@ -22,7 +22,17 @@ class StoreBlogRequest extends FormRequest
     public function rules(): array
     {
         return [
-            //
+            'title' => 'required|string|max:255',
+            'content' => 'required|string',
+            'author_id' => 'required|exists:users,id',
+            'category' => 'nullable|string|max:255',
+            'status' => 'sometimes|in:draft,published,archived',
+            'publish_date' => 'nullable|date',
+            'is_featured' => 'sometimes|boolean',
+            'meta_description' => 'nullable|string|max:500',
+            'image_url' => 'nullable|url',
+            'tags' => 'sometimes|array',
+            'tags.*' => 'exists:tags,id',
         ];
     }
 }

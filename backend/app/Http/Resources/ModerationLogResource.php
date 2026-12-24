@@ -10,21 +10,22 @@ class ModerationLogResource extends JsonResource
     {
         return [
             'id' => $this->id,
-            'admin' => $this->whenLoaded('admin', fn() => [
-                'id' => $this->admin_id,
-                'name' => $this->admin->name
+            'action_type' => $this->action_type,
+            'status' => $this->status,
+            'moderator' => $this->whenLoaded('moderator', fn () => [
+                'id' => $this->moderator->id,
+                'name' => $this->moderator->name,
+                'email' => $this->moderator->email,
             ]),
-            'action' => $this->action,
             'target' => [
-                'type' => $this->moderatable_type,
-                'id' => $this->moderatable_id
+                'type' => $this->target_type,
+                'id' => $this->target_id,
             ],
-            'details' => [
-                'reason' => $this->reason,
-                'ip' => $this->ip_address,
-                'device' => $this->user_agent
-            ],
-            'created_at' => $this->created_at->toIso8601String()
+            'notes' => $this->notes,
+            'ip_address' => $this->ip_address,
+            'user_agent' => $this->user_agent,
+            'created_at' => $this->created_at?->toISOString(),
+            'updated_at' => $this->updated_at?->toISOString(),
         ];
     }
 }

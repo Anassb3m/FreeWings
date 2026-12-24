@@ -1,11 +1,11 @@
 <?php
 
 // app/Http/Controllers/API/ProfessionalServiceController.php
+
 namespace App\Http\Controllers;
 
 use App\Models\ProfessionalService;
 use Illuminate\Http\Request;
-use App\Http\Controllers\Controller;
 
 class ProfessionalServiceController extends Controller
 {
@@ -13,8 +13,8 @@ class ProfessionalServiceController extends Controller
     {
         $services = ProfessionalService::query()
             ->with(['professional'])
-            ->when($request->type, fn($q) => $q->where('service_type', $request->type))
-            ->when($request->professional_id, fn($q) => $q->where('professional_id', $request->professional_id))
+            ->when($request->type, fn ($q) => $q->where('service_type', $request->type))
+            ->when($request->professional_id, fn ($q) => $q->where('professional_id', $request->professional_id))
             ->paginate(10);
 
         return response()->json($services);
@@ -35,7 +35,7 @@ class ProfessionalServiceController extends Controller
             'professional_id' => 'required|exists:professionals,id',
             'price' => 'required|numeric',
             'duration' => 'required|integer',
-            'service_type' => 'required|in:tour,guide,consultation'
+            'service_type' => 'required|in:tour,guide,consultation',
         ]);
 
         return response()->json(ProfessionalService::create($validated), 201);
@@ -45,12 +45,14 @@ class ProfessionalServiceController extends Controller
     {
         $service = ProfessionalService::findOrFail($id);
         $service->update($request->all());
+
         return response()->json($service);
     }
 
     public function destroy($id)
     {
         ProfessionalService::findOrFail($id)->delete();
+
         return response()->json(null, 204);
     }
 }

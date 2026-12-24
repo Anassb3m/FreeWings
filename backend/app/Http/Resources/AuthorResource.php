@@ -1,6 +1,7 @@
 <?php
 
 // app/Http/Resources/AuthorResource.php
+
 namespace App\Http\Resources;
 
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -18,9 +19,8 @@ class AuthorResource extends JsonResource
             ),
             'statistics' => $this->whenLoaded('stats', [
                 'articles' => $this->stats->article_count,
-                'followers' => $this->stats->follower_count
-            ])
+                'followers' => $this->stats->follower_count,
+            ]),
         ];
     }
 }
-

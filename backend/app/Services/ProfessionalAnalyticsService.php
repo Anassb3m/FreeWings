@@ -1,4 +1,5 @@
 <?php
+
 namespace App\Services;
 
 use App\Models\UserActivity;
@@ -12,10 +13,11 @@ class ProfessionalAnalyticsService
             return [
                 'total_actions' => $this->countUserActions($userId),
                 'last_month' => $this->countRecentActions($userId),
-                'favorite_category' => $this->getTopCategory($userId)
+                'favorite_category' => $this->getTopCategory($userId),
             ];
         } catch (\Exception $e) {
-            Log::error("Analytics Error: " . $e->getMessage());
+            Log::error('Analytics Error: '.$e->getMessage());
+
             return $this->getFallbackData();
         }
     }
@@ -28,16 +30,16 @@ class ProfessionalAnalyticsService
     private function countRecentActions(int $userId): int
     {
         return UserActivity::where('user_id', $userId)
-                          ->where('created_at', '>', now()->subDays(30))
-                          ->count();
+            ->where('created_at', '>', now()->subDays(30))
+            ->count();
     }
 
     private function getTopCategory(int $userId): ?string
     {
         return UserActivity::where('user_id', $userId)
-                         ->groupBy('category')
-                         ->orderByRaw('COUNT(*) DESC')
-                         ->value('category');
+            ->groupBy('category')
+            ->orderByRaw('COUNT(*) DESC')
+            ->value('category');
     }
 
     private function getFallbackData(): array
@@ -45,7 +47,7 @@ class ProfessionalAnalyticsService
         return [
             'total_actions' => 0,
             'last_month' => 0,
-            'favorite_category' => null
+            'favorite_category' => null,
         ];
     }
 }

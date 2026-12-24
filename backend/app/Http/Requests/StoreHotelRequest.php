@@ -11,7 +11,7 @@ class StoreHotelRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return false;
+        return auth()->check() && auth()->user()->isAdmin();
     }
 
     /**
@@ -22,7 +22,14 @@ class StoreHotelRequest extends FormRequest
     public function rules(): array
     {
         return [
-            //
+            'name' => 'required|string|max:255',
+            'description' => 'required|string',
+            'destination_id' => 'required|exists:destinations,id',
+            'stars' => 'required|integer|between:1,5',
+            'price_range' => 'required|string|max:50',
+            'address' => 'required|string',
+            'amenities' => 'nullable|array',
+            'image_url' => 'nullable|url',
         ];
     }
 }

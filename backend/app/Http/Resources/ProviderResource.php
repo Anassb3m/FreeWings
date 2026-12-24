@@ -1,6 +1,7 @@
 <?php
 
 // app/Http/Resources/ProviderResource.php
+
 namespace App\Http\Resources;
 
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -18,10 +19,9 @@ class ProviderResource extends JsonResource
                 'emergency_contact' => $this->when(
                     auth()->user()->role === 'admin',
                     $this->emergency_phone
-                )
+                ),
             ],
-            'service_types' => $this->services
+            'service_types' => $this->services,
         ];
     }
 }
-

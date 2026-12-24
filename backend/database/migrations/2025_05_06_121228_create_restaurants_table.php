@@ -12,15 +12,16 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('restaurants', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('destination_id')->constrained('destinations')->cascadeOnDelete();
+            $table->uuid('id')->primary();
+            $table->foreignUuid('destination_id')->constrained('destinations')->cascadeOnDelete();
             $table->string('name');
             $table->text('description');
             $table->text('location');
-            $table->text('price_range');
+            $table->string('price_range');
             $table->string('cuisine_type');
-            $table->time('opening_hours');
-            $table->string('image_url')->nullable();
+            $table->decimal('rating', 3, 2)->default(0);
+            $table->string('opening_hours');
+            $table->json('image_urls')->nullable();
             $table->timestamps();
         });
     }

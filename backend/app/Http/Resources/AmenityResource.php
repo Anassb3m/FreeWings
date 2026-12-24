@@ -13,7 +13,7 @@ class AmenityResource extends JsonResource
             'name' => $this->name,
             'icon' => asset("storage/icons/{$this->icon}"),
             'category' => $this->category,
-            'is_featured' => (bool)$this->is_featured
+            'is_featured' => (bool) $this->is_featured,
         ];
     }
 }

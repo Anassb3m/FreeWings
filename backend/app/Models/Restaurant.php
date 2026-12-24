@@ -2,12 +2,13 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class Restaurant extends Model
 {
-    use HasFactory;
+    use HasFactory, HasUuids;
 
     protected $fillable = [
         'destination_id',
@@ -16,8 +17,18 @@ class Restaurant extends Model
         'location',
         'price_range',
         'cuisine_type',
-        'opening_hours', 'image_url'
+        'capacity',
+        'deposit_amount',
+        'opening_hours',
+        'image_urls',
+        'status',
     ];
+
+    protected $casts = [
+        'image_urls' => 'array',
+    ];
+
+    protected $appends = ['rating', 'reviews_count'];
 
     // Relationships
     public function destination()
@@ -30,4 +41,23 @@ class Restaurant extends Model
         return $this->morphMany(Review::class, 'reviewable');
     }
 
+    public function bookings()
+    {
+        return $this->morphMany(Booking::class, 'bookable');
+    }
+
+    public function scopePubliclyVisible($query)
+    {
+        return $query->where('status', 'active');
+    }
+
+    public function getRatingAttribute()
+    {
+        return round($this->reviews_avg_rating ?? $this->reviews()->avg('rating') ?? 0, 1);
+    }
+
+    public function getReviewsCountAttribute()
+    {
+        return (int) ($this->attributes['reviews_count'] ?? $this->reviews()->count());
+    }
 }

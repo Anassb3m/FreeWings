@@ -12,13 +12,18 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('blogs', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('user_id')->constrained('users')->cascadeOnDelete();
+            $table->uuid('id')->primary();
+            $table->foreignUuid('author_id')->constrained('users')->cascadeOnDelete();
             $table->string('title');
+            $table->string('slug')->unique()->nullable();
             $table->text('content');
-            $table->string('image')->nullable();
+            $table->text('excerpt')->nullable();
             $table->string('category')->nullable();
-            $table->string('image_url')->nullable();
+            $table->json('image_urls')->nullable();
+            $table->string('status')->default('published');
+            $table->date('publish_date')->nullable();
+            $table->boolean('is_featured')->default(false);
+            $table->text('meta_description')->nullable();
             $table->timestamps();
         });
     }

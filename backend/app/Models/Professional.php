@@ -2,17 +2,18 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class Professional extends Model
 {
-    use HasFactory;
+    use HasFactory, HasUuids;
 
-    protected $fillable = ['user_id', 'company_name', 'license_number', 'type', 'verification_status', 'verification_document', 'schedule'];
-    
+    protected $fillable = ['user_id', 'company_name', 'license_number', 'professional_type', 'verification_status', 'verification_document', 'schedule'];
+
     protected $casts = [
-        'schedule' => 'array'
+        'schedule' => 'array',
     ];
 
     public function user()
@@ -25,11 +26,16 @@ class Professional extends Model
         return $this->hasMany(Tour::class);
     }
 
+    public function isVerified(): bool
+    {
+        return $this->verification_status === 'verified';
+    }
+
     public function services()
     {
         return $this->belongsToMany(Service::class)
             ->using(ProfessionalService::class)
-            ->withPivot(['description', 'price', 'duration_minutes', 'is_active']);
+            ->withPivot(['name', 'description', 'base_price', 'duration_minutes', 'is_active']);
     }
 
     public function reviews()

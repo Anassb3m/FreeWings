@@ -1,25 +1,28 @@
 <?php
 
-// app/Http/Resources/RoomResource.php
 namespace App\Http\Resources;
 
+use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 class RoomResource extends JsonResource
 {
-    public function toArray($request)
+    /**
+     * Transform the resource into an array.
+     *
+     * @return array<string, mixed>
+     */
+    public function toArray(Request $request): array
     {
         return [
             'id' => $this->id,
-            'type' => $this->type,
+            'name' => $this->name,
+            'description' => $this->description,
+            'price' => (float) $this->price,
+            'size' => $this->size,
             'capacity' => $this->capacity,
-            'price' => [
-                'base' => $this->base_price,
-                'tax' => $this->tax_amount,
-                'total' => $this->total_price
-            ],
-            'amenities' => AmenityResource::collection($this->whenLoaded('amenities'))
+            'amenities' => $this->amenities ?? [],
+            'image' => $this->image_url,
         ];
     }
 }
-

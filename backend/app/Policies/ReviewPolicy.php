@@ -4,7 +4,6 @@ namespace App\Policies;
 
 use App\Models\Review;
 use App\Models\User;
-use Illuminate\Auth\Access\Response;
 
 class ReviewPolicy
 {
@@ -13,7 +12,7 @@ class ReviewPolicy
      */
     public function viewAny(User $user): bool
     {
-        //
+        return true;
     }
 
     /**
@@ -21,7 +20,7 @@ class ReviewPolicy
      */
     public function view(User $user, Review $review): bool
     {
-        //
+        return true;
     }
 
     /**
@@ -29,7 +28,7 @@ class ReviewPolicy
      */
     public function create(User $user): bool
     {
-        //
+        return auth()->check();
     }
 
     /**
@@ -37,7 +36,7 @@ class ReviewPolicy
      */
     public function update(User $user, Review $review): bool
     {
-        //
+        return $user->id === $review->user_id || $user->isAdmin();
     }
 
     /**
@@ -45,7 +44,7 @@ class ReviewPolicy
      */
     public function delete(User $user, Review $review): bool
     {
-        //
+        return $user->id === $review->user_id || $user->isAdmin();
     }
 
     /**
@@ -53,7 +52,7 @@ class ReviewPolicy
      */
     public function restore(User $user, Review $review): bool
     {
-        //
+        return $user->isAdmin();
     }
 
     /**
@@ -61,6 +60,6 @@ class ReviewPolicy
      */
     public function forceDelete(User $user, Review $review): bool
     {
-        //
+        return $user->isAdmin();
     }
 }

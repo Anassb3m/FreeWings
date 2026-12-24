@@ -14,10 +14,9 @@ class TagResource extends JsonResource
             'slug' => $this->slug,
             'taggable' => $this->when($request->has('include'), [
                 'type' => $this->taggable_type,
-                'id' => $this->taggable_id
+                'id' => $this->taggable_id,
             ]),
-            'created_at' => $this->created_at->format('M Y')
+            'created_at' => $this->created_at->format('M Y'),
         ];
     }
 }
-

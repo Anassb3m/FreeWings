@@ -12,14 +12,20 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('destinations', function (Blueprint $table) {
-            $table->id();
+            $table->uuid('id')->primary();
             $table->string('name');
             $table->text('description');
+            $table->text('long_description')->nullable();
+            $table->json('activities')->nullable();
             $table->text('slug')->nullable();
             $table->string('region');
             $table->decimal('latitude', 10, 7);
             $table->decimal('longitude', 10, 7);
-            $table->string('image_url')->nullable();
+            $table->json('image_urls')->nullable();
+            $table->string('category')->nullable();
+            $table->string('climate')->nullable();
+            $table->text('visa_requirements')->nullable();
+            $table->text('highlights')->nullable();
             $table->timestamps();
         });
     }

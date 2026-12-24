@@ -4,7 +4,6 @@ namespace App\Policies;
 
 use App\Models\Hotel;
 use App\Models\User;
-use Illuminate\Auth\Access\Response;
 
 class HotelPolicy
 {
@@ -13,7 +12,7 @@ class HotelPolicy
      */
     public function viewAny(User $user): bool
     {
-        //
+        return true;
     }
 
     /**
@@ -21,7 +20,7 @@ class HotelPolicy
      */
     public function view(User $user, Hotel $hotel): bool
     {
-        //
+        return true;
     }
 
     /**
@@ -29,7 +28,7 @@ class HotelPolicy
      */
     public function create(User $user): bool
     {
-        //
+        return $user->isAdmin();
     }
 
     /**
@@ -37,7 +36,7 @@ class HotelPolicy
      */
     public function update(User $user, Hotel $hotel): bool
     {
-        //
+        return $user->isAdmin();
     }
 
     /**
@@ -45,7 +44,7 @@ class HotelPolicy
      */
     public function delete(User $user, Hotel $hotel): bool
     {
-        //
+        return $user->isAdmin();
     }
 
     /**
@@ -53,7 +52,7 @@ class HotelPolicy
      */
     public function restore(User $user, Hotel $hotel): bool
     {
-        //
+        return $user->isAdmin();
     }
 
     /**
@@ -61,6 +60,6 @@ class HotelPolicy
      */
     public function forceDelete(User $user, Hotel $hotel): bool
     {
-        //
+        return $user->isAdmin();
     }
 }

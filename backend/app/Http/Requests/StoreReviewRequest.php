@@ -11,7 +11,7 @@ class StoreReviewRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return false;
+        return auth()->check();
     }
 
     /**
@@ -22,7 +22,11 @@ class StoreReviewRequest extends FormRequest
     public function rules(): array
     {
         return [
-            //
+            'content' => 'required|string',
+            'rating' => 'required|integer|between:1,5',
+            'user_id' => 'required|exists:users,id',
+            'reviewable_type' => 'required|in:App\Models\Destination,App\Models\Hotel,App\Models\Activity,App\Models\Tour',
+            'reviewable_id' => 'required|integer',
         ];
     }
 }

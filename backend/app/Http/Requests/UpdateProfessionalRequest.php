@@ -11,7 +11,9 @@ class UpdateProfessionalRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return false;
+        $professional = $this->route('professional');
+
+        return auth()->check() && (auth()->id() === $professional->user_id || auth()->user()->isAdmin());
     }
 
     /**
@@ -22,7 +24,11 @@ class UpdateProfessionalRequest extends FormRequest
     public function rules(): array
     {
         return [
-            //
+            'company_name' => 'sometimes|string|max:255',
+            'type' => 'sometimes|string|max:255',
+            'license_number' => 'nullable|string|max:255',
+            'verification_status' => 'sometimes|in:pending,verified,rejected',
+            'schedule' => 'nullable|array',
         ];
     }
 }

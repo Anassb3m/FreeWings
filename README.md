@@ -1,5 +1,8 @@
 # FreeWings — Travel discovery platform
 
+> **Source snapshot (24 December 2026):** This separate review branch contains the newer booking, CMI certification, localization, search, telemetry, API and test source recovered from the VPS. The source was compared to the supplied development archive (386 overlapping core files match byte for byte). Production configuration, runtime data, fixed demo-account credentials, the seeder test that contains those credentials, and unreviewed seed datasets are excluded. Dependency lockfiles and current build configuration are included. The full suite and a clean build have not been rerun; this is a code-review snapshot, not a verified reproducible release. The earlier main branch and live deployment are unchanged.
+
+
 A full-stack travel and tourism project focused on discovering destinations and experiences in Morocco. FreeWings combines a traveler-facing React application with a Laravel API and PostgreSQL data model.
 
 **Project links:** [FreeWings demo](https://freewings.elevya.tech/) · [Developer portfolio](https://anass.elevya.tech/) · [Technical documentation](PROJECT_DOCUMENTATION.md)

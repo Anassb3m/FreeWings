@@ -11,7 +11,9 @@ class UpdateReviewRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return false;
+        $review = $this->route('review');
+
+        return auth()->check() && auth()->id() === $review->user_id;
     }
 
     /**
@@ -22,7 +24,8 @@ class UpdateReviewRequest extends FormRequest
     public function rules(): array
     {
         return [
-            //
+            'content' => 'sometimes|string',
+            'rating' => 'sometimes|integer|between:1,5',
         ];
     }
 }

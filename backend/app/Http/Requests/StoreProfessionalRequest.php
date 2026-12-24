@@ -11,7 +11,7 @@ class StoreProfessionalRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return false;
+        return auth()->check() && auth()->user()->isProfessional();
     }
 
     /**
@@ -22,7 +22,12 @@ class StoreProfessionalRequest extends FormRequest
     public function rules(): array
     {
         return [
-            //
+            'user_id' => 'required|exists:users,id',
+            'company_name' => 'required|string|max:255',
+            'type' => 'required|string|max:255',
+            'license_number' => 'nullable|string|max:255',
+            'verification_status' => 'sometimes|in:pending,verified,rejected',
+            'schedule' => 'nullable|array',
         ];
     }
 }

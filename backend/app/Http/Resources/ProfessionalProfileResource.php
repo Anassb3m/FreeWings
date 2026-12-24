@@ -15,18 +15,18 @@ class ProfessionalProfileResource extends JsonResource
                 'license' => $this->when(
                     $request->routeIs('admin.*'),
                     $this->license_number
-                )
+                ),
             ],
             'contact' => [
-                'verified' => !is_null($this->email_verified_at),
-                'phone' => $this->phone
+                'verified' => ! is_null($this->email_verified_at),
+                'phone' => $this->phone,
             ],
             'preferences' => $this->preferences,
             'stats' => [
                 'services' => $this->services_count,
-                'reviews' => $this->reviews_count
+                'reviews' => $this->reviews_count,
             ],
-            'last_updated' => $this->updated_at->diffForHumans()
+            'last_updated' => $this->updated_at->diffForHumans(),
         ];
     }
 }

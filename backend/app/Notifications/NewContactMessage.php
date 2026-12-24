@@ -4,16 +4,14 @@ namespace App\Notifications;
 
 use App\Models\ContactMessage;
 use Illuminate\Bus\Queueable;
-use Illuminate\Notifications\Notification;
 use Illuminate\Notifications\Messages\MailMessage;
+use Illuminate\Notifications\Notification;
 
 class NewContactMessage extends Notification
 {
     use Queueable;
 
-    public function __construct(public ContactMessage $message)
-    {
-    }
+    public function __construct(public ContactMessage $message) {}
 
     public function via($notifiable)
     {
@@ -23,10 +21,10 @@ class NewContactMessage extends Notification
     public function toMail($notifiable)
     {
         return (new MailMessage)
-            ->subject("New Contact Message: {$this->message->subject}")
-            ->line("From: {$this->message->name} ({$this->message->email})")
-            ->line("Category: {$this->message->category}")
-            ->line("Message:")
+            ->subject(__('mail.contact.subject', ['subject' => $this->message->subject]))
+            ->line(__('mail.contact.from', ['name' => $this->message->name, 'email' => $this->message->email]))
+            ->line(__('mail.contact.category', ['category' => $this->message->category]))
+            ->line(__('mail.contact.message'))
             ->line($this->message->message);
     }
 }

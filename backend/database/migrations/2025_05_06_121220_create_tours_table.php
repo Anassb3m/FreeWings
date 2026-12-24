@@ -12,16 +12,19 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('tours', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('destination_id')->constrained('destinations')->cascadeOnDelete();
-            $table->foreignId('professional_id')->constrained();
+            $table->uuid('id')->primary();
+            $table->foreignUuid('destination_id')->constrained('destinations')->cascadeOnDelete();
+            $table->foreignUuid('professional_id')->constrained('professionals')->cascadeOnDelete();
             $table->string('title');
             $table->text('description');
             $table->decimal('price', 10, 2)->nullable();
-            $table->integer('duration_days');
-            $table->integer('capacity');
-            $table->string('meeting_point');
-            $table->string('image_url')->nullable();
+            $table->decimal('rating', 3, 2)->default(0);
+            $table->integer('duration')->default(1);
+            $table->integer('capacity')->nullable();
+            $table->string('meeting_point')->nullable();
+            $table->json('image_urls')->nullable();
+            $table->boolean('is_featured')->default(false);
+            $table->boolean('is_available')->default(true);
             $table->timestamps();
         });
     }

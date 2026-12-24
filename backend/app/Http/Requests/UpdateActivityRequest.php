@@ -11,7 +11,7 @@ class UpdateActivityRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return false;
+        return auth()->check() && auth()->user()->isAdmin();
     }
 
     /**
@@ -22,7 +22,18 @@ class UpdateActivityRequest extends FormRequest
     public function rules(): array
     {
         return [
-            //
+            'title' => 'sometimes|string|max:255',
+            'description' => 'sometimes|string',
+            'destination_id' => 'sometimes|exists:destinations,id',
+            'category' => 'nullable|string|max:255',
+            'difficulty_level' => 'nullable|string|max:255',
+            'price' => 'nullable|numeric|min:0',
+            'base_price' => 'nullable|numeric|min:0',
+            'duration_minutes' => 'nullable|integer|min:1',
+            'capacity' => 'nullable|integer|min:1',
+            'equipment_requirements' => 'nullable|string',
+            'status' => 'sometimes|in:active,inactive',
+            'image_url' => 'nullable|url',
         ];
     }
 }

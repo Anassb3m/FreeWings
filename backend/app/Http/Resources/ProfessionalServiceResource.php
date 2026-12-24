@@ -17,16 +17,16 @@ class ProfessionalServiceResource extends JsonResource
                 'description' => $this->description,
                 'price_range' => [
                     'min' => $this->price_range->min,
-                    'max' => $this->price_range->max
+                    'max' => $this->price_range->max,
                 ],
-                'license' => $this->license_number
+                'license' => $this->license_number,
             ],
             'contact' => [
                 'company' => $this->company_name,
-                'phone' => $this->phone
+                'phone' => $this->phone,
             ],
             'preferences' => $this->preferences,
-            'tags' => TagResource::collection($this->whenLoaded('tags'))
+            'tags' => TagResource::collection($this->whenLoaded('tags')),
         ];
     }
 }

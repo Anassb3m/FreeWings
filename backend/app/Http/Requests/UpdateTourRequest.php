@@ -11,7 +11,7 @@ class UpdateTourRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return false;
+        return true;
     }
 
     /**
@@ -22,7 +22,15 @@ class UpdateTourRequest extends FormRequest
     public function rules(): array
     {
         return [
-            //
+            'title' => 'sometimes|string|max:255',
+            'description' => 'sometimes|string',
+            'destination_id' => 'sometimes|exists:destinations,id',
+            'professional_id' => 'nullable|exists:professionals,id',
+            'price' => 'sometimes|numeric|min:0',
+            'duration' => 'sometimes|integer|min:1',
+            'capacity' => 'sometimes|integer|min:1',
+            'meeting_point' => 'sometimes|string|max:255',
+            'image_url' => 'nullable|url',
         ];
     }
 }

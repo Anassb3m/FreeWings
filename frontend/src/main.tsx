@@ -1,5 +1,14 @@
 import { createRoot } from 'react-dom/client'
+import { ThemeProvider } from 'next-themes'
 import App from './App.tsx'
 import './index.css'
+import './i18n'
+import { registerGlobalClientTelemetry } from './services/clientTelemetry'
 
-createRoot(document.getElementById("root")!).render(<App />);
+registerGlobalClientTelemetry();
+
+createRoot(document.getElementById("root")!).render(
+  <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange={false}>
+    <App />
+  </ThemeProvider>
+);

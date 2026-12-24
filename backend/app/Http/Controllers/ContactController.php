@@ -1,14 +1,10 @@
-<?php 
+<?php
 
-// app/Http/Controllers/API/ContactController.php
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
-use App\Http\Controllers\Controller;
+use App\Http\Resources\ContactMessageResource;
 use App\Models\ContactMessage;
-use App\Notifications\NewContactMessage;
-use Illuminate\Support\Facades\Notification;
-
+use Illuminate\Http\Request;
 
 class ContactController extends Controller
 {
@@ -18,40 +14,71 @@ class ContactController extends Controller
             'name' => 'required|string|max:255',
             'email' => 'required|email|max:255',
             'subject' => 'required|string|max:255',
-            'message' => 'required|string|min:50|max:2000',
+            'message' => 'required|string|min:10|max:5000',
             'category' => 'required|in:general,support,business,other',
-            'user_id' => 'nullable|exists:users,id',
-            'attachments' => 'sometimes|array|max:3',
-            'attachments.*' => 'file|max:2048'
         ]);
+
+        $validated['user_id'] = auth()->id(); // optional, null for guests
+        $validated['priority'] = $this->priorityForCategory($validated['category']);
 
         $message = ContactMessage::create($validated);
 
-        if ($request->hasFile('attachments')) {
-            foreach ($request->file('attachments') as $file) {
-                $message->addMedia($file)->toMediaCollection('attachments');
-            }
-        }
-
-        // Send notification to admin
-        Notification::route('mail', config('services.admin_email'))
-            ->notify(new NewContactMessage($message));
-
         return response()->json([
-            'message' => 'Your submission has been received',
+            'message' => 'Your message has been received. We will respond within 24-48 hours.',
             'reference_id' => $message->id,
-            'estimated_response_time' => '24-48 hours'
+            'estimated_response_time' => '24-48 hours',
         ], 201);
     }
 
     public function getMessages(Request $request)
     {
         $messages = ContactMessage::query()
-            ->when($request->status, fn($q) => $q->where('status', $request->status))
-            ->when($request->category, fn($q) => $q->where('category', $request->category))
+            ->with('user')
+            ->when($request->status, fn ($q) => $q->where('status', $request->status))
+            ->when($request->category, fn ($q) => $q->where('category', $request->category))
+            ->when($request->priority, fn ($q) => $q->where('priority', $request->priority))
             ->orderBy('created_at', 'desc')
-            ->paginate(20);
+            ->paginate((int) $request->integer('per_page', 20));
 
-        return response()->json($messages);
+        return ContactMessageResource::collection($messages);
+    }
+
+    public function updateMessage(Request $request, string $id)
+    {
+        $validated = $request->validate([
+            'status' => 'sometimes|in:new,in_progress,resolved,archived',
+            'priority' => 'sometimes|in:low,normal,high',
+        ]);
+
+        $message = ContactMessage::findOrFail($id);
+        $previousStatus = $message->status;
+
+        if (($validated['status'] ?? null) === ContactMessage::STATUS_RESOLVED && $previousStatus !== ContactMessage::STATUS_RESOLVED) {
+            $validated['resolved_at'] = now();
+        }
+
+        if (($validated['status'] ?? null) !== ContactMessage::STATUS_RESOLVED && array_key_exists('status', $validated)) {
+            $validated['resolved_at'] = null;
+        }
+
+        $message->update($validated);
+
+        $this->auditAdminAction(
+            $request,
+            'contact_message_update',
+            $message,
+            $message->status,
+            'Updated support message triage state'
+        );
+
+        return new ContactMessageResource($message->fresh()->load('user'));
+    }
+
+    private function priorityForCategory(string $category): string
+    {
+        return match ($category) {
+            'support', 'business' => ContactMessage::PRIORITY_HIGH,
+            default => ContactMessage::PRIORITY_NORMAL,
+        };
     }
 }

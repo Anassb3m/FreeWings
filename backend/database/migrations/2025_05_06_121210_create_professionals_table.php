@@ -12,11 +12,11 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('professionals', function (Blueprint $table) {
-            $table->id(); 
-            $table->foreignId('user_id')->constrained()->nullable()->unique(); 
+            $table->uuid('id')->primary();
+            $table->foreignUuid('user_id')->constrained('users')->cascadeOnDelete()->unique();
             $table->string('company_name');
-            $table->enum('type', ['agency', 'guide', 'hotel', 'restaurant']);
-            $table->string('license_number');
+            $table->string('professional_type'); // agency, guide, hotel, restaurant
+            $table->string('license_number')->nullable();
             $table->string('verification_status')->default('unverified');
             $table->string('verification_document')->nullable();
             $table->json('schedule')->nullable();

@@ -11,7 +11,7 @@ class StoreTourRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return false;
+        return true;
     }
 
     /**
@@ -22,7 +22,15 @@ class StoreTourRequest extends FormRequest
     public function rules(): array
     {
         return [
-            //
+            'title' => 'required|string|max:255',
+            'description' => 'required|string',
+            'destination_id' => 'required|exists:destinations,id',
+            'professional_id' => 'nullable|exists:professionals,id',
+            'price' => 'required|numeric|min:0',
+            'duration' => 'required|integer|min:1',
+            'capacity' => 'required|integer|min:1',
+            'meeting_point' => 'required|string|max:255',
+            'image_url' => 'nullable|url',
         ];
     }
 }

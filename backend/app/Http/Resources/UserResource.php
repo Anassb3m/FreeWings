@@ -10,23 +10,25 @@ class UserResource extends JsonResource
     {
         return [
             'id' => $this->id,
-            'profile' => [
-                'name' => $this->name,
-                'avatar' => $this->avatar_url,
-                'joined_at' => $this->created_at->format('M Y')
-            ],
-            'credentials' => $this->when(
-                $request->user()?->id === $this->id, // Only show to owner
-                [
-                    'email' => $this->email,
-                    'phone' => $this->phone
-                ]
+            'name' => $this->name,
+            'email' => $this->when(
+                $request->user()?->id === $this->id || $request->user()?->isAdmin(),
+                $this->email
             ),
-            'stats' => [
-                'reviews' => $this->reviews_count,
-                'bookings' => $this->bookings_count
-            ]
+            'role' => $this->role,
+            'avatar' => $this->avatar,
+            'meta' => $this->meta,
+            'profile' => $this->whenLoaded('profile', function () {
+                return [
+                    'avatar' => $this->profile->avatar ?? null,
+                    'bio' => $this->profile->bio ?? null,
+                    'website' => $this->profile->website ?? null,
+                ];
+            }),
+            'professional' => ProfessionalResource::make($this->whenLoaded('professional')),
+            'reviews' => ReviewResource::collection($this->whenLoaded('reviews')),
+            'created_at' => $this->created_at?->toISOString(),
+            'updated_at' => $this->updated_at?->toISOString(),
         ];
     }
 }
-

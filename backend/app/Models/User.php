@@ -2,15 +2,16 @@
 
 namespace App\Models;
 
-// use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
 
-class User extends Authenticatable
+class User extends Authenticatable implements MustVerifyEmail
 {
-    use HasApiTokens, HasFactory, Notifiable;
+    use HasApiTokens, HasFactory, HasUuids, Notifiable;
 
     /**
      * The attributes that are mass assignable.
@@ -20,7 +21,10 @@ class User extends Authenticatable
     protected $fillable = [
         'name',
         'email',
-        'type',
+        'role',
+        'account_status',
+        'avatar',
+        'meta',
         'password',
     ];
 
@@ -42,9 +46,10 @@ class User extends Authenticatable
     protected $casts = [
         'email_verified_at' => 'datetime',
         'password' => 'hashed',
+        'meta' => 'array',
     ];
 
-    public function travelerProfile()
+    public function profile()
     {
         return $this->hasOne(Profile::class);
     }
@@ -56,7 +61,7 @@ class User extends Authenticatable
 
     public function blogs()
     {
-        return $this->hasMany(Blog::class);
+        return $this->hasMany(Blog::class, 'author_id');
     }
 
     public function reviews()
@@ -64,8 +69,39 @@ class User extends Authenticatable
         return $this->hasMany(Review::class);
     }
 
-    public function profile()
+    public function favorites()
     {
-        return $this->hasOne(Profile::class);
+        return $this->hasMany(Favorite::class);
     }
+
+    public function bookings()
+    {
+        return $this->hasMany(Booking::class);
+    }
+
+    public function isAdmin(): bool
+    {
+        return $this->role === 'admin';
+    }
+
+    public function isProfessional(): bool
+    {
+        return $this->role === 'professional';
+    }
+
+    public function isTraveler(): bool
+    {
+        return $this->role === 'traveler';
+    }
+
+    public function accountStatus(): string
+    {
+        return $this->meta['account_status'] ?? $this->account_status ?? 'active';
+    }
+
+    public function isSuspended(): bool
+    {
+        return $this->accountStatus() === 'suspended';
+    }
+
 }

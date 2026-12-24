@@ -19,6 +19,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+        if ($this->app->runningInConsole() && (bool) env('FREEWINGS_SUPPRESS_VENDOR_DEPRECATIONS', false)) {
+            error_reporting(error_reporting() & ~E_DEPRECATED & ~E_USER_DEPRECATED);
+        }
     }
 }

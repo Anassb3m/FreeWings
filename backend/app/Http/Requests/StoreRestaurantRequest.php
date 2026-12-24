@@ -11,7 +11,7 @@ class StoreRestaurantRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return false;
+        return auth()->check() && auth()->user()->isAdmin();
     }
 
     /**
@@ -22,7 +22,14 @@ class StoreRestaurantRequest extends FormRequest
     public function rules(): array
     {
         return [
-            //
+            'name' => 'required|string|max:255',
+            'description' => 'required|string',
+            'destination_id' => 'required|exists:destinations,id',
+            'cuisine_type' => 'required|string|max:255',
+            'price_range' => 'required|string|max:50',
+            'location' => 'required|string',
+            'opening_hours' => 'required|date_format:H:i',
+            'image_url' => 'nullable|url',
         ];
     }
 }

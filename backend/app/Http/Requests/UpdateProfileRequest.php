@@ -11,7 +11,9 @@ class UpdateProfileRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return false;
+        $profile = $this->route('profile');
+
+        return auth()->check() && auth()->id() === $profile->user_id;
     }
 
     /**
@@ -22,7 +24,10 @@ class UpdateProfileRequest extends FormRequest
     public function rules(): array
     {
         return [
-            //
+            'avatar' => 'nullable|url',
+            'bio' => 'nullable|string|max:1000',
+            'phone' => 'nullable|string|max:20',
+            'address' => 'nullable|string|max:255',
         ];
     }
 }
