@@ -1,11 +1,5 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
-
-interface GuideContextType {
-  isGuideActive: boolean;
-  toggleGuide: () => void;
-}
-
-const GuideContext = createContext<GuideContextType | undefined>(undefined);
+import React, { useState, useEffect } from 'react';
+import { GuideContext } from './GuideContextCore';
 
 export const GuideProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   // Guide is ON by default
@@ -27,12 +21,4 @@ export const GuideProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       {children}
     </GuideContext.Provider>
   );
-};
-
-export const useGuide = () => {
-  const context = useContext(GuideContext);
-  if (context === undefined) {
-    throw new Error('useGuide must be used within a GuideProvider');
-  }
-  return context;
 };

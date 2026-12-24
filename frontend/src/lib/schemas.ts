@@ -70,7 +70,7 @@ const createParser = <T>(normalizer: (input: unknown) => T): Parser<T> => {
 
       for (const [key, extraParser] of Object.entries(extra)) {
         if (key in record) {
-          base[key] = extraParser.parse(record[key]);
+          (base as RecordValue)[key] = extraParser.parse(record[key]);
         }
       }
 
@@ -259,7 +259,22 @@ export const BlogSchema = createParser((input) => {
     content: asString(record.content),
     image_urls: stringArray(record.image_urls),
     image_url: asNullableString(record.image_url),
-    author: typeof record.author === 'string' ? record.author : asRecord(record.author),
+    author: typeof record.author === 'string' ? record.author : {
+      ...asRecord(record.author),
+      name: asNullableString(asRecord(record.author).name),
+      avatar: asNullableString(asRecord(record.author).avatar),
+      bio: asNullableString(asRecord(record.author).bio),
+    },
+    relatedBlogs: Array.isArray(record.relatedBlogs) ? record.relatedBlogs.map((item) => {
+      const related = asRecord(item);
+      return {
+        id: asString(related.id),
+        title: asString(related.title),
+        image: asNullableString(related.image),
+        date: asNullableString(related.date),
+        author: typeof related.author === 'string' ? related.author : asNullableString(asRecord(related.author).name),
+      };
+    }) : undefined,
     publish_date: asNullableString(record.publish_date),
     category: asNullableString(record.category),
   };
@@ -298,6 +313,7 @@ export const ActivitySchema = createParser((input) => {
     category: asNullableString(record.category),
     image_urls: stringArray(record.image_urls),
     duration_minutes: record.duration_minutes == null ? record.duration_minutes as null | undefined : asNumber(record.duration_minutes),
+    capacity: record.capacity == null ? record.capacity as null | undefined : asInt(record.capacity),
     price: record.price == null ? record.price as null | undefined : asNumber(record.price),
     rating: record.rating == null ? undefined : asNumber(record.rating),
     reviews_count: record.reviews_count == null ? undefined : asInt(record.reviews_count),
@@ -770,11 +786,30 @@ export const DiscoveryResponseSchema = createParser((input) => {
 export const PaginatedSchema = <T>(itemSchema: Parser<T>) => createParser((input) => {
   const record = asRecord(input);
 
+  const links = asRecord(record.links);
+  const meta = asRecord(record.meta);
+  const nullableInt = (value: unknown) => value == null ? value as null | undefined : asInt(value);
+
   return {
     ...record,
     data: itemSchema.array().parse(record.data),
-    links: asRecord(record.links),
-    meta: asRecord(record.meta),
+    links: {
+      ...links,
+      first: asNullableString(links.first),
+      last: asNullableString(links.last),
+      prev: asNullableString(links.prev),
+      next: asNullableString(links.next),
+    },
+    meta: {
+      ...meta,
+      current_page: nullableInt(meta.current_page),
+      from: nullableInt(meta.from),
+      last_page: nullableInt(meta.last_page),
+      path: asNullableString(meta.path),
+      per_page: nullableInt(meta.per_page),
+      to: nullableInt(meta.to),
+      total: nullableInt(meta.total),
+    },
   };
 });
 

@@ -1,5 +1,5 @@
 import React from 'react';
-import { useGuide } from '../../context/GuideContext';
+import { useGuide } from '../../context/useGuide';
 import { Code, Info, Zap } from 'lucide-react';
 import { cn } from '../../lib/utils';
 

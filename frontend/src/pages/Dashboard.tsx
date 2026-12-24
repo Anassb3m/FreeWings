@@ -703,7 +703,7 @@ const Dashboard = () => {
 
   const updateReviewMutation = useMutation({
     mutationFn: ({ id, comment, rating }: { id: string; comment: string; rating: 1 | 2 | 3 | 4 | 5 }) => (
-      apiService.updateReview(id, { comment, rating })
+      apiService.updateReview(id, { content: comment, rating })
     ),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['userReviews'] });
@@ -1582,7 +1582,7 @@ const Dashboard = () => {
     },
     recentListings: pendingListingRows.map((l: PendingListing): AdminListing => ({
       id: l.id,
-      title: l.name || l.title,
+      title: 'name' in l ? l.name : l.title,
       type: l.listing_type,
       author: 'Unknown',
       status: l.status || 'pending',
@@ -3778,7 +3778,7 @@ const Dashboard = () => {
                 {auditLogRows.map((log) => (
                   <tr key={log.id} className="hover:bg-slate-50 transition-colors">
                     <td className="px-8 py-6">
-                      <p className="font-black text-fw-dark-blue text-sm">{log.action_type.replaceAll('_', ' ')}</p>
+                      <p className="font-black text-fw-dark-blue text-sm">{log.action_type.replace(/_/g, ' ')}</p>
                       <p className="font-bold text-slate-400 text-[10px] uppercase tracking-widest">{log.notes || 'No notes'}</p>
                     </td>
                     <td className="px-8 py-6 font-bold text-slate-500 text-sm">{log.moderator?.name || 'System'}</td>

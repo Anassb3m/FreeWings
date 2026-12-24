@@ -1,6 +1,6 @@
 # FreeWings — Travel discovery platform
 
-> **Source snapshot (24 December 2026):** This separate review branch contains the newer booking, CMI certification, localization, search, telemetry, API and test source recovered from the VPS. The source was compared to the supplied development archive (386 overlapping core files match byte for byte). Production configuration, runtime data, fixed demo-account credentials, the seeder test that contains those credentials, and unreviewed seed datasets are excluded. Dependency lockfiles and current build configuration are included. The full suite and a clean build have not been rerun; this is a code-review snapshot, not a verified reproducible release. The earlier main branch and live deployment are unchanged.
+> **Source snapshot (24 December 2026):** This separate review branch contains the newer booking, CMI certification, localization, search, telemetry, API and test source recovered from the VPS. The source was compared to the supplied development archive (386 overlapping core files match byte for byte). Production configuration, runtime data, fixed demo-account credentials, the seeder test that contains those credentials, and unreviewed seed datasets are excluded. Dependency lockfiles and current build configuration are included. The available public snapshot suite and clean locked-dependency builds passed in an isolated environment after applying the verification fixes below; production parity is not established. The earlier main branch and live deployment are unchanged.
 
 
 A full-stack travel and tourism project focused on discovering destinations and experiences in Morocco. FreeWings combines a traveler-facing React application with a Laravel API and PostgreSQL data model.
@@ -15,7 +15,7 @@ A full-stack travel and tourism project focused on discovering destinations and 
 - Administrative content management and moderation.
 - Professional-facing tour management, verification and schedule operations.
 
-These capabilities are represented in the source tree, including the API routes. The public repository is a development snapshot; deployment parity, end-to-end test results and production readiness should be verified separately.
+These capabilities are represented in the source tree, including the API routes. The public repository is a development snapshot; deployment parity, live payment settlement and production readiness are not established by offline tests.
 
 ## Architecture
 
@@ -56,7 +56,7 @@ Frontend (Node.js and npm), in a separate terminal:
 
 ```bash
 cd frontend
-npm install
+npm ci
 npm run dev
 ```
 
@@ -64,18 +64,20 @@ Review the frontend API configuration before connecting it to the local backend.
 
 ## Verification
 
-```bash
-# Backend, with an isolated test database
-cd backend
-php artisan test
+[Clean verification guide](docs/verification.md) · [Automated checks](https://github.com/Anassb3m/FreeWings/actions/workflows/verify.yml)
 
-# Frontend, in its own directory
-cd frontend
-npm run lint
-npm run build
-```
+Fresh local execution on 24 December 2026 (PHP 8.4.29, Composer 2.11.4, Node 24.24.0, npm 11.21.3):
 
-These commands are provided for verification, not as claims that all tests currently pass. Review infrastructure, permissions and dependency versions before production deployment.
+| Check | Result |
+| --- | --- |
+| Locked Composer and npm installs | Passed |
+| PHPUnit, isolated SQLite and synthetic data | 164 tests, 1,154 assertions |
+| TypeScript app and Node configurations | Passed |
+| ESLint | Passed |
+| Frontend API-parser regression tests | 3 passed |
+| Production frontend asset build | Passed |
+
+The public test suite excludes the private platform-data seeder test and data. The verification workflow runs these gates independently of production on changes to the review branch. GitHub Actions status is the source of truth for hosted CI results. Tests are not a live payment or production-scale certification.
 
 ## Further reading
 

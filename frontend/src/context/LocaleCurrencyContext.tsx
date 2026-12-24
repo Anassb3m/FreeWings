@@ -1,6 +1,7 @@
 import { ReactNode, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import apiService from '../services/api';
+import type { CurrencyRates } from '../types';
 import { SupportedLocale, loadLocaleResources, localeLabels, rtlLocales, supportedLocales } from '../i18n';
 import { LocaleCurrencyContext, LocaleCurrencyContextValue, SupportedCurrency } from './LocaleCurrencyContextCore';
 

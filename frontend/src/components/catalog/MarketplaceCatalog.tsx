@@ -22,7 +22,7 @@ import { errorRequestId, recoveryTipsForError } from '../../lib/ux';
 
 type MarketplaceCatalogItem = {
   id: string;
-  description: string;
+  description?: string | null;
   image_urls?: string[];
   rating?: number | null;
   reviews_count?: number | null;

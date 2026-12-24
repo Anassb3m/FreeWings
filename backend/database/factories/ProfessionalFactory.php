@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -17,7 +18,13 @@ class ProfessionalFactory extends Factory
     public function definition(): array
     {
         return [
-            //
+            'user_id' => User::factory()->state(['role' => 'professional']),
+            'company_name' => fake()->company(),
+            'professional_type' => fake()->randomElement(['agency', 'guide', 'hotel', 'restaurant']),
+            'license_number' => null,
+            'verification_status' => 'unverified',
+            'verification_document' => null,
+            'schedule' => null,
         ];
     }
 }

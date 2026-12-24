@@ -53,6 +53,7 @@ export interface Destination {
   climate?: string;
   highlights?: string;
   visa_requirements?: string;
+  reviews_count?: number;
   reviews?: Review[];
 }
 
@@ -139,6 +140,7 @@ export interface Activity {
   rating?: number;
   reviews_count?: number;
   difficulty_level?: string;
+  capacity?: number | null;
   destination?: Destination;
   reviews?: Review[];
   status?: ListingStatus;
@@ -158,7 +160,8 @@ export interface Blog {
   image_url?: string;
   image?: string;
   imageUrl?: string;
-  author?: string | { name?: string };
+  author?: string | { name?: string; avatar?: string | null; bio?: string | null };
+  relatedBlogs?: Array<{ id: string; title: string; image?: string | null; date?: string | null; author?: string | null }>;
   date?: string;
   publish_date?: string;
   category: string;
