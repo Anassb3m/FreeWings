@@ -11,7 +11,7 @@ class RecommendationService
     public function featuredDestinations(int $limit = 6)
     {
         try {
-            return Destination::query()
+            $ranked = Destination::query()
                 ->withAvg('reviews', 'rating')
                 ->withCount([
                     'reviews',
@@ -19,7 +19,11 @@ class RecommendationService
                     'restaurants as active_restaurants_count' => fn ($query) => $query->publiclyVisible(),
                     'tours as active_tours_count' => fn ($query) => $query->publiclyVisible(),
                     'activities as active_activities_count' => fn ($query) => $query->publiclyVisible(),
-                ])
+                ]);
+
+            // The outer query can reference computed columns inside expressions on PostgreSQL.
+            return Destination::query()
+                ->fromSub($ranked->toBase(), 'destinations')
                 ->orderByRaw($this->destinationScoreSql().' DESC')
                 ->latest()
                 ->limit($limit)
@@ -34,11 +38,14 @@ class RecommendationService
     public function featuredTours(int $limit = 6)
     {
         try {
-            return Tour::query()
+            $ranked = Tour::query()
                 ->publiclyVisible()
-                ->with(['destination', 'professional'])
                 ->withAvg('reviews', 'rating')
-                ->withCount('reviews')
+                ->withCount('reviews');
+
+            return Tour::query()
+                ->fromSub($ranked->toBase(), 'tours')
+                ->with(['destination', 'professional'])
                 ->orderByDesc('is_featured')
                 ->orderByRaw('(COALESCE(reviews_avg_rating, 0) * 20) + (reviews_count * 4) DESC')
                 ->latest()
@@ -53,6 +60,10 @@ class RecommendationService
 
     private function destinationScoreSql(): string
     {
+        $postgres = (new Destination)->getConnection()->getDriverName() === 'pgsql';
+        $description = $postgres ? 'CAST(long_description AS TEXT)' : 'long_description';
+        $highlights = $postgres ? 'CAST(highlights AS TEXT)' : 'highlights';
+
         return implode(' + ', [
             '(COALESCE(reviews_avg_rating, 0) * 20)',
             '(reviews_count * 4)',
@@ -60,8 +71,8 @@ class RecommendationService
             '(active_restaurants_count * 2)',
             '(active_tours_count * 4)',
             '(active_activities_count * 3)',
-            '(CASE WHEN long_description IS NOT NULL AND LENGTH(long_description) >= 240 THEN 12 ELSE 0 END)',
-            '(CASE WHEN highlights IS NOT NULL AND LENGTH(highlights) >= 40 THEN 8 ELSE 0 END)',
+            "(CASE WHEN long_description IS NOT NULL AND LENGTH({$description}) >= 240 THEN 12 ELSE 0 END)",
+            "(CASE WHEN highlights IS NOT NULL AND LENGTH({$highlights}) >= 40 THEN 8 ELSE 0 END)",
             $this->seasonalMoroccoBoostSql(),
         ]);
     }

@@ -37,7 +37,7 @@ class AdminStatsController extends Controller
             'tours_count' => Tour::count(),
             'restaurants_count' => Restaurant::count(),
             'blogs_count' => Blog::count(),
-            'revenue_total' => Booking::where('status', 'confirmed')
+            'revenue_total' => (float) Booking::where('status', 'confirmed')
                 ->where('payment_status', Booking::PAYMENT_PAID)
                 ->sum('total_price'),
         ];

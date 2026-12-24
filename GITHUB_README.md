@@ -1,3 +1,5 @@
+> Historical project documentation. For the current verified PHP/Laravel, database and frontend baseline, use the [repository README](README.md) and [verification guide](docs/verification.md).
+
 # 🌍 FreeWings - Premium Tourism Platform
 
 <div align="center">

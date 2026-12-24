@@ -452,7 +452,7 @@ class CmiPaymentTest extends TestCase
 
     public function test_admin_can_export_filtered_cmi_reconciliation_csv_without_raw_payloads(): void
     {
-        $traveler = User::factory()->create(['role' => 'traveler']);
+        $traveler = User::factory()->create(['role' => 'traveler', 'name' => '=1+1']);
         $booking = $this->createTourBooking($traveler, [
             'status' => Booking::STATUS_CONFIRMED,
             'payment_status' => Booking::PAYMENT_PAID,
@@ -469,6 +469,7 @@ class CmiPaymentTest extends TestCase
             'booking_id' => $booking->id,
             'event_type' => 'Approved',
             'status' => PaymentEvent::STATUS_PROCESSED,
+            // Synthetic payment-network test number; the export must omit the raw payload.
             'payload' => ['oid' => 'FW-CMI-EXPORT-1', 'card_number' => '4111111111111111'],
             'received_at' => now(),
             'processed_at' => now(),
@@ -497,7 +498,9 @@ class CmiPaymentTest extends TestCase
         $this->assertStringContainsString('CMI-TX-EXPORT-1', $csv);
         $this->assertStringContainsString('FW-CMI-EXPORT-1', $csv);
         $this->assertStringContainsString('AUTH77', $csv);
-        $this->assertStringContainsString(',no,,1250,', $csv);
+        $this->assertStringContainsString(',no,,1250.00,', $csv);
+        $this->assertStringContainsString("'=1+1", $csv); // formula-like names are escaped
+        $this->assertStringNotContainsString(',=1+1,', $csv);
         $this->assertStringNotContainsString('CMI-TX-EXPORT-OLD', $csv);
         $this->assertStringNotContainsString('4111111111111111', $csv);
         $this->assertStringNotContainsString('card_number', $csv);

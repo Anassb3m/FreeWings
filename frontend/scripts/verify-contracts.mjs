@@ -45,3 +45,56 @@ test('blog author and optional related article display fields have a predictable
   assert.equal(blog.relatedBlogs[0].author, 'Another');
   assert.equal(BlogSchema.parse({id:'p'}).relatedBlogs, undefined);
 });
+
+// Exercise the installed React Router runtime against the application's actual static JSX routes.
+// This is not a browser-rendered authentication or end-to-end payment test.
+const appSource = await readFile(new URL('../src/App.tsx', import.meta.url), 'utf8');
+const appAst = ts.createSourceFile('App.tsx', appSource, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+const routeDefinitions = [];
+const elementsByPath = new Map();
+function collectRoutes(node) {
+  if (ts.isJsxSelfClosingElement(node) && node.tagName.getText(appAst) === 'Route') {
+    const props = node.attributes.properties.filter(ts.isJsxAttribute);
+    const path = props.find(prop => prop.name.getText(appAst) === 'path')?.initializer;
+    const element = props.find(prop => prop.name.getText(appAst) === 'element')?.initializer;
+    if (path && ts.isStringLiteral(path)) {
+      routeDefinitions.push({ id: path.text, path: path.text });
+      elementsByPath.set(path.text, element?.getText(appAst));
+    }
+  }
+  ts.forEachChild(node, collectRoutes);
+}
+collectRoutes(appAst);
+
+const { createMemoryRouter, matchRoutes } = await import('react-router-dom');
+const matchedPath = url => matchRoutes(routeDefinitions, url)?.at(-1);
+
+test('router runtime resolves detail, role-specific splat and fallback routes from App.tsx', () => {
+  const destination = matchedPath('/destinations/atlas-123');
+  assert.equal(destination.route.path, '/destinations/:id');
+  assert.equal(destination.params.id, 'atlas-123');
+  assert.equal(matchedPath('/dashboard/admin/payments').route.path, '/dashboard/admin/*');
+  assert.equal(elementsByPath.get('/dashboard/admin/*'), '{adminDashboard}');
+  assert.equal(matchedPath('/professional/tours').route.path, '/professional/*');
+  assert.equal(elementsByPath.get('/professional/*'), '{professionalDashboard}');
+  assert.equal(matchedPath('/user/bookings').route.path, '/user/*');
+  assert.equal(elementsByPath.get('/user/*'), '{travelerDashboard}');
+  assert.equal(matchedPath('/unknown-page').route.path, '*');
+});
+
+test('router runtime preserves payment return query and protected-route login state', async () => {
+  const router = createMemoryRouter(routeDefinitions, { initialEntries: ['/dashboard/traveler/bookings'] });
+  try {
+    const from = router.state.location;
+    await router.navigate('/auth/login', { replace: true, state: { from } });
+    assert.equal(router.state.location.pathname, '/auth/login');
+    assert.equal(router.state.location.state.from.pathname, '/dashboard/traveler/bookings');
+    await router.navigate('/payment/cmi/success?booking_id=synthetic-test');
+    assert.equal(router.state.matches.at(-1).route.path, '/payment/cmi/success');
+    assert.equal(new URLSearchParams(router.state.location.search).get('booking_id'), 'synthetic-test');
+    await router.navigate('/payment/cmi/failure?booking_id=synthetic-test');
+    assert.equal(router.state.matches.at(-1).route.path, '/payment/cmi/failure');
+  } finally {
+    router.dispose();
+  }
+});

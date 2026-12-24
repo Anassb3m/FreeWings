@@ -523,6 +523,31 @@ class BookingTest extends TestCase
             ->assertJsonPath('message', 'Not enough availability for the requested guest count.');
     }
 
+    public function test_booking_capacity_is_listing_specific_across_travelers(): void
+    {
+        Mail::fake();
+
+        [$firstTraveler, $firstTour] = $this->bookingFixture(capacity: 1);
+        [$secondTraveler, $otherTour] = $this->bookingFixture(capacity: 1);
+        $payload = [
+            'bookable_id' => $firstTour->id,
+            'bookable_type' => Tour::class,
+            'start_date' => now()->addDay()->toDateString(),
+            'guests_count' => 1,
+        ];
+
+        Sanctum::actingAs($firstTraveler);
+        $this->postJson('/api/user/bookings', $payload)->assertCreated();
+
+        Sanctum::actingAs($secondTraveler);
+        $this->postJson('/api/user/bookings', $payload)->assertConflict();
+
+        $payload['bookable_id'] = $otherTour->id;
+        $this->postJson('/api/user/bookings', $payload)->assertCreated();
+        $this->assertSame(1, Booking::active()->where('bookable_id', $firstTour->id)->count());
+        $this->assertSame(1, Booking::active()->where('bookable_id', $otherTour->id)->count());
+    }
+
     public function test_public_availability_quote_uses_booking_capacity_and_pricing_rules(): void
     {
         [$traveler, $tour] = $this->bookingFixture(capacity: 3);

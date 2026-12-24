@@ -1,7 +1,6 @@
 # FreeWings — Travel discovery platform
 
-> **Source snapshot (24 December 2026):** This separate review branch contains the newer booking, CMI certification, localization, search, telemetry, API and test source recovered from the VPS. The source was compared to the supplied development archive (386 overlapping core files match byte for byte). Production configuration, runtime data, fixed demo-account credentials, the seeder test that contains those credentials, and unreviewed seed datasets are excluded. Dependency lockfiles and current build configuration are included. The available public snapshot suite and clean locked-dependency builds passed in an isolated environment after applying the verification fixes below; production parity is not established. The earlier main branch and live deployment are unchanged.
-
+> **Verified public development snapshot (24 December 2026):** The reviewed source includes booking and CMI certification workflows, localization, search, telemetry, API contracts and synthetic tests. The public tree excludes deployed configuration, private seed datasets, live credentials and the credential-bearing seeder test. It is deliberately separate from the live deployment; do not infer production parity.
 
 A full-stack travel and tourism project focused on discovering destinations and experiences in Morocco. FreeWings combines a traveler-facing React application with a Laravel API and PostgreSQL data model.
 
@@ -21,10 +20,10 @@ These capabilities are represented in the source tree, including the API routes.
 
 | Layer | Technology |
 | --- | --- |
-| Web application | React 18, TypeScript, Vite, Tailwind CSS |
-| API | PHP 8.1+, Laravel 10, REST endpoints |
-| Authentication | Laravel Sanctum |
-| Persistence | PostgreSQL |
+| Web application | React 18, TypeScript, Vite 6, React Router 7, Tailwind CSS |
+| API | PHP 8.4, Laravel 12, REST endpoints |
+| Authentication | Laravel Sanctum 4 |
+| Persistence | PostgreSQL (17 verified); SQLite for fast tests |
 | Development checks | PHPUnit, ESLint, Laravel Pint |
 
 ```text
@@ -44,10 +43,11 @@ Backend (PHP, Composer and PostgreSQL):
 
 ```bash
 cd backend
-composer install
+composer install --no-interaction --prefer-dist --no-plugins --no-scripts
 cp .env.example .env
 # Configure a new local PostgreSQL database in .env.
 php artisan key:generate
+php artisan package:discover
 php artisan migrate
 php artisan serve
 ```
@@ -66,18 +66,23 @@ Review the frontend API configuration before connecting it to the local backend.
 
 [Clean verification guide](docs/verification.md) · [Automated checks](https://github.com/Anassb3m/FreeWings/actions/workflows/verify.yml)
 
-Fresh local execution on 24 December 2026 (PHP 8.4.29, Composer 2.11.4, Node 24.24.0, npm 11.21.3):
+Fresh local execution on 24 December 2026 (PHP 8.4.29, Laravel 12.78.0, Composer 2.11.4, PHPUnit 11.5.58, Node 24.24.0, npm 11.21.3):
 
-| Check | Result |
+| Check | Observed result |
 | --- | --- |
 | Locked Composer and npm installs | Passed |
-| PHPUnit, isolated SQLite and synthetic data | 164 tests, 1,154 assertions |
-| TypeScript app and Node configurations | Passed |
-| ESLint | Passed |
-| Frontend API-parser regression tests | 3 passed |
+| PHPUnit, isolated SQLite and synthetic data | 165 tests, 1,161 assertions |
+| PHPUnit, disposable real PostgreSQL 17.12 | 165 tests, 1,161 assertions |
+| TypeScript app and Node configurations / ESLint | Passed |
+| Frontend parser and router runtime contracts | 5 passed |
 | Production frontend asset build | Passed |
+| Dependency advisories (Composer / npm) | 0 detected / 0 detected |
 
-The public test suite excludes the private platform-data seeder test and data. The verification workflow runs these gates independently of production on changes to the review branch. GitHub Actions status is the source of truth for hosted CI results. Tests are not a live payment or production-scale certification.
+Testing on PostgreSQL exposed and corrected UUID token schema, JSON backfill, recommendation scoring, slug lookup, decimal serialization and booking-capacity query defects that a SQLite-only suite missed. The suite covers admin / ownership boundaries, callback signature and amount verification, payment replay controls, catalog visibility, capacity, CSV export handling, and security headers. CSV reconciliation exports neutralize formula-like cells to avoid spreadsheet interpretation.
+
+The GitHub Actions workflow runs both database suites, advisory checks, both frontend type checks, lint, parser/router contracts and asset builds without live secrets. GitHub Actions is the source of truth for hosted results. Tests are not a load test or live payment certification. Router tests are in-memory library runtime tests, not browser-rendered end-to-end authentication.
+
+See [Security and limitations](SECURITY.md) and [Verification guide](docs/verification.md). The new PHP/framework requirements and historical migration corrections apply to the reviewed source; an existing production database requires a separate, backed-up migration and deployment plan.
 
 ## Further reading
 

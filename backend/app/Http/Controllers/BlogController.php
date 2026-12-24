@@ -54,8 +54,10 @@ class BlogController extends Controller
                     'categories',
                 ])
                 ->where(function ($lookup) use ($id) {
-                    $lookup->where('id', $id)
-                        ->orWhere('slug', $id);
+                    $lookup->where('slug', $id);
+                    if (\Illuminate\Support\Str::isUuid($id)) {
+                        $lookup->orWhere('id', $id);
+                    }
                 })
                 ->firstOrFail();
 

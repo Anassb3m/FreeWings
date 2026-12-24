@@ -55,7 +55,7 @@ class PaymentEventController extends Controller
                 'traveler_name',
                 'traveler_email',
                 'listing',
-            ]);
+            ], ',', '"', '');
 
             $this->filteredQuery($validated)
                 ->latest('received_at')
@@ -63,7 +63,7 @@ class PaymentEventController extends Controller
                     foreach ($events as $event) {
                         $booking = $event->booking;
 
-                        fputcsv($handle, [
+                        fputcsv($handle, array_map([$this, 'safeCsvCell'], [
                             $event->received_at?->toISOString(),
                             $event->processed_at?->toISOString(),
                             $event->provider,
@@ -78,11 +78,11 @@ class PaymentEventController extends Controller
                             $booking?->payment_authorization_code,
                             $this->needsReview($event) ? 'yes' : 'no',
                             $this->reviewReason($event),
-                            $booking?->total_price,
+                            $booking === null ? null : number_format((float) $booking->total_price, 2, '.', ''),
                             $booking?->user?->name,
                             $booking?->user?->email,
                             $this->bookableLabel($booking?->bookable),
-                        ]);
+                        ]), ',', '"', '');
                     }
                 });
 
@@ -91,6 +91,16 @@ class PaymentEventController extends Controller
             'Content-Type' => 'text/csv; charset=UTF-8',
             'Cache-Control' => 'no-store, no-cache, must-revalidate',
         ]);
+    }
+
+    private function safeCsvCell(mixed $value): mixed
+    {
+        // User/provider-originated strings must not be interpreted as spreadsheet formulas.
+        if (is_string($value) && preg_match('/^(?:[\t\r\n]|[\x00-\x20]*[=+@-])/', $value)) {
+            return "'".$value;
+        }
+
+        return $value;
     }
 
     private function validatedFilters(Request $request): array

@@ -90,10 +90,8 @@ class ProfessionalVerificationTest extends TestCase
             ->assertJsonPath('data.schedule.0.day', 'monday')
             ->assertJsonPath('data.schedule.1.hours', '10:00-14:00');
 
-        $this->assertDatabaseHas('professionals', [
-            'id' => $professional->id,
-            'schedule' => json_encode($schedule),
-        ]);
+        // Assert decoded persisted structure; PostgreSQL's json type has no equality operator.
+        $this->assertSame($schedule, $professional->fresh()->schedule);
     }
 
     public function test_professional_schedule_rejects_invalid_days(): void

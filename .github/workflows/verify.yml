@@ -1,10 +1,10 @@
-name: Verify review snapshot
+name: Build, test and dependency assurance
 
 on:
   push:
-    branches: [review/vps-snapshot]
+    branches: [main, review/vps-snapshot]
   pull_request:
-    branches: [review/vps-snapshot]
+    branches: [main, review/vps-snapshot]
   workflow_dispatch:
 
 permissions:
@@ -17,7 +17,22 @@ concurrency:
 jobs:
   verify:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: freewings_test
+          POSTGRES_USER: fw_ci
+          # Disposable service only: this derived value is not an application secret.
+          POSTGRES_PASSWORD: ci-${{ github.run_id }}-${{ github.run_attempt }}
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U fw_ci -d freewings_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
@@ -30,6 +45,9 @@ jobs:
       - name: Frontend locked install
         working-directory: frontend
         run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Frontend advisory gate
+        working-directory: frontend
+        run: npm audit --audit-level=moderate
       - name: TypeScript checks
         working-directory: frontend
         run: npm run typecheck
@@ -45,18 +63,33 @@ jobs:
       - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2
         with:
           php-version: '8.4'
-          extensions: pdo_sqlite, sqlite3, mbstring, xml, curl, zip, gd, intl, exif
+          extensions: pdo_sqlite, sqlite3, pdo_pgsql, mbstring, xml, curl, zip, gd, intl, exif
           tools: composer:2.11.4
           coverage: none
       - name: Backend locked install
         working-directory: backend
         run: composer install --no-interaction --prefer-dist --no-scripts --no-plugins
+      - name: Backend advisory gate
+        working-directory: backend
+        run: composer audit --locked
       - name: Configure disposable test environment
         working-directory: backend
         run: |
           test ! -e .env
           php -r 'echo "APP_ENV=testing\nAPP_URL=http://localhost:8000\nAPP_KEY=base64:".base64_encode(random_bytes(32))."\nDB_CONNECTION=sqlite\nDB_DATABASE=:memory:\nCACHE_DRIVER=array\nSESSION_DRIVER=array\nQUEUE_CONNECTION=sync\nMAIL_MAILER=array\n";' > .env
           php artisan package:discover
-      - name: Backend regression tests
+      - name: Backend regression tests (SQLite)
         working-directory: backend
         run: php vendor/bin/phpunit --colors=never
+      - name: Backend integration tests (PostgreSQL 17)
+        working-directory: backend
+        env:
+          FW_PGSQL_INTEGRATION: '1'
+          DB_CONNECTION: pgsql
+          DB_DATABASE: freewings_test
+          DB_HOST: '127.0.0.1'
+          DB_USERNAME: fw_ci
+          DB_PORT: '5432'
+          DATABASE_URL: ''
+          DB_PASSWORD: ci-${{ github.run_id }}-${{ github.run_attempt }}
+        run: php vendor/bin/phpunit --configuration phpunit.pgsql.xml --colors=never

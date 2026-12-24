@@ -17,10 +17,13 @@ return new class extends Migration
         }
 
         // Backfill from meta->account_status JSON field where set
+        // Let Laravel's grammar select the database-specific JSON text extractor.
+        $accountStatus = DB::connection()->getQueryGrammar()->wrap('meta->account_status');
+
         DB::table('users')
             ->whereNotNull('meta')
-            ->whereRaw("json_extract(meta, '$.account_status') IS NOT NULL")
-            ->update(['account_status' => DB::raw("json_extract(meta, '$.account_status')")]);
+            ->whereNotNull('meta->account_status')
+            ->update(['account_status' => DB::raw($accountStatus)]);
 
         // Critical indexes for booking hot paths
         Schema::table('bookings', function (Blueprint $table) {

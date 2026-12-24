@@ -14,7 +14,11 @@ class AdminUserManagementTest extends TestCase
 
     public function test_admin_can_search_paginated_users_with_email_visible(): void
     {
-        Sanctum::actingAs(User::factory()->create(['role' => 'admin']));
+        Sanctum::actingAs(User::factory()->create([
+            'role' => 'admin',
+            'name' => 'Admin Operator',
+            'email' => 'operator@example.test',
+        ]));
 
         $matched = User::factory()->create([
             'name' => 'Amina Atlas',

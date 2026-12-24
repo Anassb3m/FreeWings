@@ -292,8 +292,8 @@ class ProfessionalTourManagementTest extends TestCase
             ->assertForbidden()
             ->assertJsonPath('message', 'Professional verification is required before submitting tours.');
 
-        $this->assertDatabaseMissing('tours', [
-            'title' => 'Rejected Partner Tour',
-        ]);
+        // The title is now a localized JSON field; assert the workspace contains no rejected partner tour.
+        $this->assertFalse(Tour::query()->where('professional_id', $professional->id)
+            ->where('title->en', 'Rejected Partner Tour')->exists());
     }
 }

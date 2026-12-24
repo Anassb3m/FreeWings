@@ -1,8 +1,6 @@
 # Dependencies
 node_modules/
 vendor/
-composer.lock
-package-lock.json
 bun.lockb
 
 # Environment variables
@@ -44,3 +42,15 @@ Thumbs.db
 .env.*.php
 .cache/
 tmp/
+
+# Never commit private deployment configuration or credentials.
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.sqlite
+*.sqlite3
+*.sqlite-wal
+*.sqlite-shm

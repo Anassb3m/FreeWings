@@ -150,38 +150,45 @@ class BookingController extends Controller
         }
 
         try {
-            return DB::transaction(function () use ($validated, $bookable) {
-            if ($this->hasDuplicateActiveBooking($validated)) {
-                return response()->json(['message' => 'You already have an active booking for this item on this date.'], 409);
-            }
+            return DB::transaction(function () use ($validated) {
+                // Serialize reservations of the same listing across all travelers, including when no booking exists yet.
+                $validated['bookable_type']::query()->lockForUpdate()->find($validated['bookable_id']);
+                $bookable = $this->findBookableForBooking($validated['bookable_type'], $validated['bookable_id']);
+                if (! $bookable) {
+                    return response()->json(['message' => 'Bookable resource not found.'], 404);
+                }
 
-            if (! $this->hasCapacity($validated)) {
-                return response()->json(['message' => 'Not enough availability for the requested guest count.'], 409);
-            }
+                if ($this->hasDuplicateActiveBooking($validated)) {
+                    return response()->json(['message' => 'You already have an active booking for this item on this date.'], 409);
+                }
 
-            $booking = Auth::user()->bookings()->create([
-                ...$validated,
-                'total_price' => $this->calculateTotalPrice($bookable, $validated),
-                'status' => Booking::STATUS_CONFIRMED,
-                'payment_status' => Booking::PAYMENT_UNPAID,
-                'confirmed_at' => now(),
-                'meta' => [
-                    'pricing' => $this->pricingSnapshot($bookable, $validated),
-                    'capacity' => $this->capacitySnapshot($bookable, $validated),
-                    'lifecycle_events' => [[
-                        'event' => 'auto_confirmed',
-                        'at' => now()->toISOString(),
-                        'actor_type' => 'system',
-                        'reason' => 'Available inventory is reserved immediately for direct checkout.',
-                    ]],
-                ],
-            ])->load('bookable');
+                if (! $this->hasCapacity($validated)) {
+                    return response()->json(['message' => 'Not enough availability for the requested guest count.'], 409);
+                }
 
-            Mail::to(Auth::user()->email)->queue(new BookingConfirmation($booking));
+                $booking = Auth::user()->bookings()->create([
+                    ...$validated,
+                    'total_price' => $this->calculateTotalPrice($bookable, $validated),
+                    'status' => Booking::STATUS_CONFIRMED,
+                    'payment_status' => Booking::PAYMENT_UNPAID,
+                    'confirmed_at' => now(),
+                    'meta' => [
+                        'pricing' => $this->pricingSnapshot($bookable, $validated),
+                        'capacity' => $this->capacitySnapshot($bookable, $validated),
+                        'lifecycle_events' => [[
+                            'event' => 'auto_confirmed',
+                            'at' => now()->toISOString(),
+                            'actor_type' => 'system',
+                            'reason' => 'Available inventory is reserved immediately for direct checkout.',
+                        ]],
+                    ],
+                ])->load('bookable');
 
-            return (new BookingResource($booking))
-                ->response()
-                ->setStatusCode(201);
+                Mail::to(Auth::user()->email)->queue(new BookingConfirmation($booking));
+
+                return (new BookingResource($booking))
+                    ->response()
+                    ->setStatusCode(201);
             });
         } finally {
             $lock->release();
@@ -245,10 +252,52 @@ class BookingController extends Controller
 
     public function confirm(Request $request, $id)
     {
-        $booking = Booking::findOrFail($id);
+        return DB::transaction(function () use ($request, $id) {
+            $booking = Booking::findOrFail($id);
+            // Use the same lock order as booking creation before changing availability.
+            $booking->bookable()->lockForUpdate()->first();
+            $booking = Booking::lockForUpdate()->findOrFail($id);
 
-        // Verify the authenticated user owns the bookable resource or is admin
-        if (Auth::user()->role === 'admin') {
+            // Verify the authenticated user owns the bookable resource or is admin
+            if (Auth::user()->role === 'admin') {
+                if (! $booking->isPending()) {
+                    return response()->json(['message' => 'Only pending bookings can be confirmed.'], 409);
+                }
+
+                $availabilityError = $this->confirmationAvailabilityError($booking);
+                if ($availabilityError) {
+                    return $availabilityError;
+                }
+
+                $booking->update([
+                    'status' => Booking::STATUS_CONFIRMED,
+                    'confirmed_at' => now(),
+                    'meta' => $booking->appendLifecycleEvent('confirmed', [
+                        'actor_type' => 'admin',
+                        'actor_id' => Auth::id(),
+                    ]),
+                ]);
+                $this->auditAdminAction(
+                    $request,
+                    'booking_confirmation',
+                    $booking,
+                    'approved',
+                    'Confirmed booking'
+                );
+                $this->queueStatusNotification($booking);
+
+                return new BookingResource($booking->load(['bookable', 'user']));
+            }
+
+            $professional = Auth::user()->professional;
+            if (
+                $booking->bookable_type !== Tour::class ||
+                ! $professional ||
+                ! $professional->tours()->whereKey($booking->bookable_id)->exists()
+            ) {
+                return response()->json(['message' => 'Unauthorized'], 403);
+            }
+
             if (! $booking->isPending()) {
                 return response()->json(['message' => 'Only pending bookings can be confirmed.'], 409);
             }
@@ -262,51 +311,14 @@ class BookingController extends Controller
                 'status' => Booking::STATUS_CONFIRMED,
                 'confirmed_at' => now(),
                 'meta' => $booking->appendLifecycleEvent('confirmed', [
-                    'actor_type' => 'admin',
+                    'actor_type' => 'professional',
                     'actor_id' => Auth::id(),
                 ]),
             ]);
-            $this->auditAdminAction(
-                $request,
-                'booking_confirmation',
-                $booking,
-                'approved',
-                'Confirmed booking'
-            );
             $this->queueStatusNotification($booking);
 
             return new BookingResource($booking->load(['bookable', 'user']));
-        }
-
-        $professional = Auth::user()->professional;
-        if (
-            $booking->bookable_type !== Tour::class ||
-            ! $professional ||
-            ! $professional->tours()->whereKey($booking->bookable_id)->exists()
-        ) {
-            return response()->json(['message' => 'Unauthorized'], 403);
-        }
-
-        if (! $booking->isPending()) {
-            return response()->json(['message' => 'Only pending bookings can be confirmed.'], 409);
-        }
-
-        $availabilityError = $this->confirmationAvailabilityError($booking);
-        if ($availabilityError) {
-            return $availabilityError;
-        }
-
-        $booking->update([
-            'status' => Booking::STATUS_CONFIRMED,
-            'confirmed_at' => now(),
-            'meta' => $booking->appendLifecycleEvent('confirmed', [
-                'actor_type' => 'professional',
-                'actor_id' => Auth::id(),
-            ]),
-        ]);
-        $this->queueStatusNotification($booking);
-
-        return new BookingResource($booking->load(['bookable', 'user']));
+        });
     }
 
     public function reject(Request $request, $id)
@@ -545,10 +557,11 @@ class BookingController extends Controller
             Booking::active()
                 ->where('bookable_id', $validated['bookable_id'])
                 ->where('bookable_type', $validated['bookable_type'])
-                ->when($excludeBookingId, fn ($query) => $query->whereKeyNot($excludeBookingId))
-                ->lockForUpdate(),
+                ->when($excludeBookingId, fn ($query) => $query->whereKeyNot($excludeBookingId)),
             $validated
         )
+            // Mutations hold the parent listing lock; the public quote is read-only.
+            // PostgreSQL does not allow FOR UPDATE on aggregation queries.
             ->sum('guests_count');
 
         return ($reservedGuests + (int) $validated['guests_count']) <= (int) $bookable->capacity;
@@ -570,8 +583,7 @@ class BookingController extends Controller
             Booking::active()
                 ->where('bookable_id', $validated['bookable_id'])
                 ->where('bookable_type', Room::class)
-                ->when($excludeBookingId, fn ($query) => $query->whereKeyNot($excludeBookingId))
-                ->lockForUpdate(),
+                ->when($excludeBookingId, fn ($query) => $query->whereKeyNot($excludeBookingId)),
             $validated
         )
             ->exists();
